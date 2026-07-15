@@ -1,0 +1,15 @@
+# Generated games (participants create their own)
+my-game.html
+game.html
+*.local.html
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc

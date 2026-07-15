@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Clicker Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: #f0f0f0;
+            margin: 0;
+        }
+        #scoreDisplay {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #333;
+            transition: color 0.5s; /* Added transition for smooth color change */
+        }
+        #clickButton {
+            padding: 20px 40px;
+            font-size: 1.5em;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px #3e8e41;
+            transition: background-color 0.1s;
+        }
+        #clickButton:hover {
+            background-color: #45a049;
+        }
+        #clickButton:active {
+            background-color: #3e8e41;
+            box-shadow: 0 2px #3e8e41;
+            transform: translateY(2px);
+        }
+        #bonusButton {
+            padding: 10px 20px;
+            font-size: 1.1em;
+            cursor: pointer;
+            background-color: #2196F3; /* Blue color for bonus */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            margin-right: 10px;
+            transition: background-color 0.1s;
+        }
+        #bonusButton:hover {
+            background-color: #0b7edc;
+        }
+        #resetButton {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1.1em;
+            cursor: pointer;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body style="padding-bottom: 50px;">
+
+    <div id="scoreDisplay">Score: 0</div>
+
+    <div id="button-container">
+        <button id="clickButton" onclick="clickScore()">Click Me!</button>
+        <button id="bonusButton" onclick="addBonus()">+5 Bonus</button>
+    </div>
+    
+    <button id="resetButton" onclick="resetGame()">Reset Score</button>
+
+    <script>
+        let score = 0;
+        const scoreDisplay = document.getElementById('scoreDisplay');
+
+        function updateDisplay() {
+            scoreDisplay.textContent = `Score: ${score}`;
+            
+            // Check if the score is above 10 and change color if necessary
+            if (score > 10) {
+                scoreDisplay.style.color = 'green';
+            } else {
+                scoreDisplay.style.color = '#333'; // Default color
+            }
+        }
+
+        function clickScore() {
+            score++;
+            updateDisplay();
+        }
+
+        function addBonus() {
+            score += 5;
+            updateDisplay();
+        }
+
+        function resetGame() {
+            score = 0;
+            updateDisplay();
+        }
+    </script>
+
+</body>
+</html>
