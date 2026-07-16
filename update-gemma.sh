@@ -68,5 +68,9 @@ REPLY="$(curl -sS --max-time 300 "$OLLAMA_URL/api/generate" \
   -d "{\"model\":\"$SMOKE\",\"prompt\":\"Reply with the single word: ready\",\"stream\":false,\"think\":false,\"options\":{\"num_predict\":10}}" \
   | python3 -c 'import sys,json; d=json.load(sys.stdin); sys.exit("Ollama error: "+d["error"]) if "error" in d else print(d.get("response","").strip())')" || exit 1
 
-echo "Model replied: $REPLY"
-echo "All good — $SMOKE is running."
+printf 'Model replied: %s\n' "$REPLY"
+if printf '%s' "$REPLY" | grep -qiw "ready"; then
+  echo "All good — $SMOKE is up to date and running."
+else
+  echo "Note: expected a reply containing 'ready' — the model answered something else, but it is responding."
+fi
