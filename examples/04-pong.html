@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Pong Game</title>
+<style>
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        background-color: #222;
+    }
+    canvas {
+        border: 1px solid #fff;
+        background-color: #000;
+    }
+</style>
+</head>
+<body>
+<canvas id="pongCanvas" width="600" height="400"></canvas>
+
+<script>
+    const canvas = document.getElementById('pongCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+
+    // Paddle properties
+    const paddleWidth = 10;
+    const paddleHeight = 50;
+    let playerPaddle = {
+        x: 10,
+        y: canvasHeight / 2 - paddleHeight / 2,
+        width: paddleWidth,
+        height: paddleHeight,
+        dy: 5 // Paddle speed
+    };
+
+    const aiPaddle = {
+        x: canvasWidth - paddleWidth - 10,
+        y: canvasHeight / 2 - paddleHeight / 2,
+        width: paddleWidth,
+        height: paddleHeight,
+        speed: 3.5 // AI speed
+    };
+
+    // Ball properties
+    let ball = {
+        x: canvasWidth / 2,
+        y: canvasHeight / 2,
+        radius: 10,
+        dx: 5, // Ball speed in x direction
+        dy: 5  // Ball speed in y direction
+    };
+
+    // Score properties
+    let playerScore = 0;
+    let aiScore = 0;
+
+    // Drawing functions
+    function drawRect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+    }
+
+    function drawCircle(x, y, r, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+
+    function drawNet() {
+        ctx.beginPath();
+        ctx.setLineDash([10, 10]);
+        ctx.moveTo(canvasWidth / 2, 0);
+        ctx.lineTo(canvasWidth / 2, canvasHeight);
+        ctx.stroke();
+        ctx.setLineDash([]); // Reset line dash
+    }
+
+    function drawScore() {
+        ctx.font = '40px Arial';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(playerScore, canvasWidth / 4, 50);
+        ctx.fillText(aiScore, 3 * canvasWidth / 4 - 30, 50);
+    }
+
+    // Game logic functions
+    function resetBall(direction) {
+        ball.x = canvasWidth / 2;
+        ball.y = canvasHeight / 2;
+        // Reverse direction based on who scored (or just random start)
+        ball.dx = direction === 1 ? -5 : 5;
+        ball.dy = Math.random() * 4 - 2; // Slightly varied vertical start
+    }
+
+    function update() {
+        // Move paddles
+        playerPaddle.y += playerPaddle.dy;
+
+        // Keep player paddle within bounds
+        if (playerPaddle.y < 0) {
+            playerPaddle.y = 0;
+        }
+        if (playerPaddle.y + paddleHeight > canvasHeight) {
+            playerPaddle.y = canvasHeight - paddleHeight;
+        }
+
+        // Simple AI movement (chase the ball's y position)
+        let aiCenter = aiPaddle.y + aiPaddle.height / 2;
+        if (aiCenter < ball.y - 10) {
+            aiPaddle.y += aiPaddle.speed;
+        } else if (aiCenter > ball.y + 10) {
+            aiPaddle.y -= aiPaddle.speed;
+        }
+
+        // Keep AI paddle within bounds
+        if (aiPaddle.y < 0) {
+            aiPaddle.y = 0;
+        }
+        if (aiPaddle.y + paddleHeight > canvasHeight) {
+            aiPaddle.y = canvasHeight - paddleHeight;
+        }
+
+
+        // Move ball
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+
+        // Wall collision (top and bottom)
+        if (ball.y - ball.radius < 0 || ball.y + ball.radius > canvasHeight) {
+            ball.dy *= -1;
+        }
+
+        // Paddle collision detection (Player)
+        if (ball.x - ball.radius < playerPaddle.x + playerPaddle.width &&
+            ball.y > playerPaddle.y &&
+            ball.y < playerPaddle.y + playerPaddle.height &&
+            ball.dx < 0) { // Only reflect if moving towards the paddle
+            ball.dx *= -1.05; // Increase speed slightly
+            // Adjust vertical bounce based on where it hit the paddle
+            let relativeIntersectY = (playerPaddle.y + (playerPaddle.height / 2)) - ball.y;
+            let normalizedRelativeIntersection = relativeIntersectY / (playerPaddle.height / 2);
+            ball.dy = -normalizedRelativeIntersection * 5; // Max vertical speed
+        }
+
+        // Paddle collision detection (AI)
+        if (ball.x + ball.radius > aiPaddle.x &&
+            ball.y > aiPaddle.y &&
+            ball.y < aiPaddle.y + aiPaddle.height &&
+            ball.dx > 0) { // Only reflect if moving towards the paddle
+            ball.dx *= -1.05; // Increase speed slightly
+            // Adjust vertical bounce based on where it hit the paddle
+            let relativeIntersectY = (aiPaddle.y + (aiPaddle.height / 2)) - ball.y;
+            let normalizedRelativeIntersection = relativeIntersectY / (aiPaddle.height / 2);
+            ball.dy = -normalizedRelativeIntersection * 5; // Max vertical speed
+        }
+
+
+        // Scoring (Ball goes out of bounds left/right)
+        if (ball.x < 0) {
+            aiScore++;
+            resetBall(1); // Start ball moving towards player
+        } else if (ball.x > canvasWidth) {
+            playerScore++;
+            resetBall(-1); // Start ball moving towards AI
+        }
+    }
+
+    function render() {
+        // Clear canvas
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        // Draw Net
+        drawNet();
+
+        // Draw Paddles
+        drawRect(playerPaddle.x, playerPaddle.y, playerPaddle.width, playerPaddle.height, '#fff');
+        drawRect(aiPaddle.x, aiPaddle.y, aiPaddle.width, aiPaddle.height, '#fff');
+
+        // Draw Ball
+        drawCircle(ball.x, ball.y, ball.radius, '#fff');
+
+        // Draw Score
+        drawScore();
+    }
+
+    function gameLoop() {
+        update();
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // Event Listeners for Player Control
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp') {
+            playerPaddle.dy = -paddlePaddle.dy; // Move up
+        } else if (e.key === 'ArrowDown') {
+            playerPaddle.dy = paddlePaddle.dy; // Move down
+        }
+    });
+
+    document.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            playerPaddle.dy = 0; // Stop movement when key is released
+        }
+    });
+
+    // Start the game
+    resetBall(Math.random() > 0.5 ? 1 : -1); // Initial direction setup
+    gameLoop();
+
+</script>
+</body>
+</html>

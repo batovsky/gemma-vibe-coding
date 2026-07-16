@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Breakout Game</title>
+<style>
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #f0f0f0;
+        margin: 0;
+    }
+    canvas {
+        border: 2px solid #333;
+        background-color: #000;
+    }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="480" height="320"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Game settings
+    const paddleHeight = 10;
+    const paddleWidth = 75;
+    let paddleX = (canvas.width - paddleWidth) / 2;
+    let paddleY = canvas.height - paddleHeight - 10;
+    let paddleSpeed = 5;
+
+    // Ball settings
+    let ballRadius = 5;
+    let ballX = canvas.width / 2;
+    let ballY = canvas.height - 30;
+    let dx = 2; // Ball speed in x direction
+    let dy = -2; // Ball speed in y direction
+
+    // Brick settings
+    const brickRowCount = 5;
+    const brickColumnCount = 8;
+    const brickWidth = 45;
+    const brickHeight = 15;
+    const brickPadding = 5;
+    const brickSpacing = 1;
+    let bricks = [];
+    let score = 0;
+
+    // Initialize bricks randomly
+    function initBricks() {
+        bricks = [];
+        for (let c = 0; c < brickColumnCount; c++) {
+            bricks[c] = [];
+            for (let r = 0; r < brickRowCount; r++) {
+                // Color bricks based on row
+                let color = `hsl(${r * 30}, 100%, 50%)`;
+                bricks[c][r] = { x: 0, y: 0, status: 1, color: color };
+            }
+        }
+    }
+    initBricks();
+
+    // Paddle drawing function
+    function drawPaddle() {
+        ctx.beginPath();
+        ctx.rect(paddleX, paddleY, paddleWidth, paddleHeight);
+        ctx.fillStyle = "#0095DD";
+        ctx.fill();
+        ctx.closePath();
+    }
+
+    // Ball drawing function
+    function drawBall() {
+        ctx.beginPath();
+        ctx.arc(ballX, ballY, ballRadius, 0, Math.PI * 2);
+        ctx.fillStyle = "#FF0000";
+        ctx.fill();
+        ctx.closePath();
+    }
+
+    // Bricks drawing function
+    function drawBricks() {
+        for (let c = 0; c < brickColumnCount; c++) {
+            for (let r = 0; r < brickRowCount; r++) {
+                if (bricks[c][r].status === 1) {
+                    const brickX = (c * (brickWidth + brickSpacing)) + (canvas.width - (brickColumnCount * (brickWidth + brickSpacing))) / 2;
+                    const brickY = (r * (brickHeight + brickSpacing)) + 30;
+                    bricks[c][r].x = brickX;
+                    bricks[c][r].y = brickY;
+                    ctx.beginPath();
+                    ctx.rect(brickX, brickY, brickWidth, brickHeight);
+                    ctx.fillStyle = bricks[c][r].color;
+                    ctx.fill();
+                    ctx.closePath();
+                }
+            }
+        }
+    }
+
+    // Collision detection logic
+    function collisionDetection() {
+        for (let c = 0; c < brickColumnCount; c++) {
+            for (let r = 0; r < brickRowCount; r++) {
+                const b = bricks[c][r];
+                if (b.status === 1) {
+                    // Check for collision between ball and brick
+                    if (ballX + ballRadius > b.x &&
+                        ballX - ballRadius < b.x + brickWidth &&
+                        ballY + ballRadius > b.y &&
+                        ballY - ballRadius < b.y + brickHeight) {
+                        
+                        dy = -dy; // Reverse vertical direction
+                        b.status = 0; // Remove brick
+                        score++;
+
+                        if (score === brickRowCount * brickColumnCount) {
+                            alert("YOU WIN, CONGRATULATIONS!");
+                            document.location.reload();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Keyboard input handling
+    document.addEventListener("keydown", keyDownHandler, false);
+    document.addEventListener("keyup", keyUpHandler, false);
+    document.addEventListener("mousemove", mouseMoveHandler, false); // Optional: Allow mouse control
+
+    function keyDownHandler(e) {
+        if (e.key === "Right" || e.key === "ArrowRight") {
+            paddleX += paddleSpeed;
+        } else if (e.key === "Left" || e.key === "ArrowLeft") {
+            paddleX -= paddleSpeed;
+        }
+    }
+
+    function keyUpHandler(e) {
+        if (e.key === "Right" || e.key === "ArrowRight" || e.key === "Left" || e.key === "ArrowLeft") {
+            // Stop movement when key is released (simple version)
+            // For continuous movement, we rely on the keydown handling above,
+            // but for a true smooth game, we might reset paddleX here or manage state differently.
+            // For this basic setup, we'll let continuous movement happen on keydown.
+        }
+    }
+
+    function mouseMoveHandler(e) {
+        // Keep paddle centered when mouse is not used, or use mouse to control
+        // Let's stick to arrow keys primarily as requested, but allow mouse movement if you prefer:
+        // const relativeX = e.clientX - canvas.offsetLeft;
+        // paddleX = relativeX - paddleWidth / 2;
+        // if (paddleX < 0) paddleX = 0;
+        // if (paddleX > canvas.width - paddleWidth) paddleX = canvas.width - paddleWidth;
+    }
+
+    // Game loop
+    function draw() {
+        // Clear the canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw elements
+        drawBricks();
+        drawPaddle();
+        drawBall();
+
+        // Move ball
+        ballX += dx;
+        ballY += dy;
+
+        // Ball collision with walls
+        if (ballX + ballRadius > canvas.width || ballX - ballRadius < 0) {
+            dx = -dx;
+        }
+        if (ballY + ballRadius > canvas.height || ballY - ballRadius < 0) {
+            dy = -dy;
+        }
+
+        // Paddle collision
+        if (ballY + ballRadius > paddleY && ballX > paddleX && ballX < paddleX + paddleWidth) {
+            dy = -dy; // Bounce off paddle
+            // Add slight horizontal movement based on where the ball hits the paddle (optional)
+            // dx = (ballX - (paddleX + paddleWidth / 2)) * 0.2; 
+        }
+
+        // Ball collision with bricks
+        collisionDetection();
+
+        // Paddle movement boundary check
+        if (paddleX < 0) paddleX = 0;
+        if (paddleX + paddleWidth > canvas.width) paddleX = canvas.width - paddleWidth;
+
+
+        // Paddle position update (Ensure paddle stays on screen boundaries)
+        // If we are using keys to move the paddle:
+        // Note: In this setup, the paddle movement is handled by the keydown handler,
+        // and we just draw its current position.
+        // If you want continuous movement based on key state:
+        // This requires tracking key presses in the game loop, which is complex for simple key presses.
+        // We'll stick to the initial setup where keys modify position directly when pressed.
+
+        requestAnimationFrame(draw);
+    }
+
+    // Start the game loop
+    draw();
+
+</script>
+</body>
+</html>
