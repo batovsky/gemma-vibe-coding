@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Usage: ./gen-game.sh "your prompt" output.html
-# Pick a different model with: MODEL=gemma4:12b ./gen-game.sh "..." out.html
+# By default the model is auto-selected for your hardware (RAM/GPU/CPU).
+# Override it with: MODEL=gemma4:12b ./gen-game.sh "..." out.html
 set -o pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
 PROMPT="$1"; OUT="${2:-game.html}"
-MODEL="${MODEL:-gemma4:e2b-it-q4_K_M}"
 if [ -z "$PROMPT" ]; then
   echo "Usage: $0 \"your prompt\" [output.html]" >&2
   exit 1
 fi
+# Auto-pick a model for this machine unless the user forced one.
+if [ -z "${MODEL:-}" ] && [ -f "$DIR/pick-model.sh" ]; then
+  MODEL="$(. "$DIR/pick-model.sh" && pick_model)"
+fi
+MODEL="${MODEL:-gemma4:e2b-it-q4_K_M}"
 curl -sS http://localhost:11434/api/generate -d "$(python3 -c 'import json,sys; print(json.dumps({"model":sys.argv[1],"prompt":"Output ONLY a complete self-contained HTML file (inline CSS+JS, no external deps). "+sys.argv[2],"stream":False,"think":False,"options":{"num_predict":6000}}))' "$MODEL" "$PROMPT")" \
  | python3 -c '
 import sys

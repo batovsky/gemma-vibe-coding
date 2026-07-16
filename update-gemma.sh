@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # Check that Ollama is installed and running, then pull/update Gemma models.
-# Usage: ./update-gemma.sh              (updates the workshop default model)
+# Usage: ./update-gemma.sh              (auto-selects a model for your hardware)
 #        ./update-gemma.sh gemma4:12b   (updates a specific model)
 #        ./update-gemma.sh --all        (updates every gemma model you have installed)
 set -o pipefail
-DEFAULT_MODEL="gemma4:e2b-it-q4_K_M"
+DIR="$(cd "$(dirname "$0")" && pwd)"
+# Default model is auto-picked for this machine's RAM/GPU/CPU when possible.
+if [ -f "$DIR/pick-model.sh" ]; then
+  DEFAULT_MODEL="$(. "$DIR/pick-model.sh" && pick_model)"
+else
+  DEFAULT_MODEL="gemma4:e2b-it-q4_K_M"
+fi
 OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"
 LOG="${TMPDIR:-/tmp}/ollama-serve.log"
 

@@ -162,20 +162,24 @@ tried.
 | 🔴 Pro | Breakout, platformer | "a breakout game with paddle, ball and brick rows" | `05-breakout.html`, `06-platformer.html` |
 | ✨ Bonus | Multimodal / agent | ask the organizers — Gemma can also analyze images | — |
 
-**Want better quality?** Larger models produce cleaner code, at the cost of speed
-and download size. Pull one in advance and select it with the `MODEL` variable —
-no need to edit the script:
+**Which model am I using?** The scripts pick one for your laptop automatically —
+run `./pick-model.sh` to see the choice and the RAM/GPU/CPU it detected. Machines
+with more memory or a GPU get a larger, higher-quality model.
+
+**Want to force a different one?** Pull it and set the `MODEL` variable — no need to
+edit the script:
 
 ```bash
 ollama pull gemma4:12b
 MODEL=gemma4:12b ./gen-game.sh "a snake game playable with arrow keys" my-game.html
 ```
 
-| Model | Size | Notes |
+| Model | Size | Auto-picked when |
 |---|---|---|
-| `gemma4:e4b-it-q4_K_M` | ~9.6 GB | Bigger sibling of the workshop default |
-| `gemma4:12b` | ~7.6 GB | New mid-size Gemma 4, 256K context — best quality-per-GB |
-| `gemma4:26b` / `gemma4:31b` | ~18–20 GB | New large Gemma 4 — needs ≥ 32 GB RAM |
+| `gemma4:e2b-it-q4_K_M` | ~7 GB | < 16 GB RAM, no GPU |
+| `gemma4:e4b-it-q4_K_M` | ~9.6 GB | ≥ 16 GB RAM, no GPU |
+| `gemma4:12b` | ~7.6 GB | any GPU with ≥ 8 GB VRAM (incl. Apple Silicon) |
+| `gemma4:26b` / `gemma4:31b` | ~18–20 GB | big-memory machine with a large GPU |
 
 ---
 
