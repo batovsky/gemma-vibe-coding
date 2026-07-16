@@ -65,6 +65,32 @@ MODEL=gemma4:12b ./gen-game.sh "a snake game playable with arrow keys" my-game.h
 
 The full lineup lives in the [Gemma 4 collection on Hugging Face](https://huggingface.co/collections/google/gemma-4).
 
+## Using a remote server (public IP or Cloud Run)
+
+By default the scripts talk to a local Ollama at `http://0.0.0.0:11434`. Point them
+at any reachable server with `OLLAMA_URL` — hardware auto-selection is skipped for
+remote servers, so set `MODEL` (or pass it as the first arg) to match what the
+server hosts:
+
+```bash
+# Ollama on another machine / public IP
+OLLAMA_URL=http://1.2.3.4:11434 MODEL=gemma4:12b \
+  ./gen-game.sh "a snake game" my-game.html
+```
+
+For a **private Cloud Run** service (see [`cloud-run/`](cloud-run/TUTORIAL.md)), add a
+Google identity token with `OLLAMA_TOKEN`:
+
+```bash
+OLLAMA_URL="$(cd cloud-run && terraform output -raw service_url)" \
+OLLAMA_TOKEN="$(gcloud auth print-identity-token)" \
+MODEL=gemma4:12b-it-q4_K_M \
+  ./gen-game.sh "a snake game" my-game.html
+```
+
+Against a remote server, `update-gemma.sh` skips install/start/pull and just
+verifies the endpoint answers with your chosen model.
+
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE). Reference games are generated content, provided as-is.
