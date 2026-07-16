@@ -1,51 +1,72 @@
 #!/usr/bin/env bash
-# Check that Ollama is installed and running, then pull/update the Gemma model.
+# Check that Ollama is installed and running, then pull/update Gemma models.
 # Usage: ./update-gemma.sh              (updates the workshop default model)
 #        ./update-gemma.sh gemma4:12b   (updates a specific model)
-#        MODEL=gemma4:12b ./update-gemma.sh
+#        ./update-gemma.sh --all        (updates every gemma model you have installed)
 set -o pipefail
-MODEL="${1:-${MODEL:-gemma4:e2b-it-q4_K_M}}"
-OLLAMA_URL="http://localhost:11434"
+DEFAULT_MODEL="gemma4:e2b-it-q4_K_M"
+OLLAMA_URL="${OLLAMA_URL:-http://localhost:11434}"
+LOG="${TMPDIR:-/tmp}/ollama-serve.log"
+
+fail() { echo "Error: $*" >&2; exit 1; }
+server_version() { curl -s --max-time 3 "$OLLAMA_URL/api/version" | python3 -c 'import sys,json; print(json.load(sys.stdin)["version"])' 2>/dev/null; }
+model_digest() { ollama list 2>/dev/null | awk -v m="$1" '$1 == m {print $2}'; }
 
 # 1. Ollama installed?
-if ! command -v ollama >/dev/null 2>&1; then
-  echo "Error: Ollama is not installed. Get it from https://ollama.com/download" >&2
-  exit 1
-fi
+command -v ollama >/dev/null 2>&1 || fail "Ollama is not installed. Get it from https://ollama.com/download"
 
-# 2. Server running? If not, try to start it.
-if ! curl -s -o /dev/null --max-time 3 "$OLLAMA_URL"; then
-  echo "Ollama is not running — starting it..."
-  if [ "$(uname)" = "Darwin" ] && [ -d /Applications/Ollama.app ]; then
-    open -a Ollama
-  else
-    nohup ollama serve >/dev/null 2>&1 &
+# 2. Server running — and is it actually Ollama?
+if [ -z "$(server_version)" ]; then
+  if curl -s -o /dev/null --max-time 3 "$OLLAMA_URL"; then
+    fail "something answers at $OLLAMA_URL but it doesn't look like Ollama. Is another app using the port?"
   fi
-  # wait up to 30s for the server to come up
+  echo "Ollama is not running — starting it..."
+  if [ "$(uname)" = "Darwin" ] && open -a Ollama 2>/dev/null; then
+    : # macOS app brings up the server
+  elif command -v systemctl >/dev/null 2>&1 && systemctl start ollama 2>/dev/null; then
+    : # Linux systemd service
+  else
+    nohup ollama serve >"$LOG" 2>&1 &
+    echo "(server log: $LOG)"
+  fi
   i=0
-  until curl -s -o /dev/null --max-time 2 "$OLLAMA_URL"; do
+  until [ -n "$(server_version)" ]; do
     i=$((i + 1))
-    if [ "$i" -ge 15 ]; then
-      echo "Error: Ollama did not start within 30s. Try running 'ollama serve' manually." >&2
-      exit 1
-    fi
+    [ "$i" -ge 15 ] && fail "Ollama did not start within 30s. Check $LOG or run 'ollama serve' manually."
     sleep 2
   done
 fi
-echo "Ollama is running at $OLLAMA_URL"
+echo "Ollama $(server_version) is running at $OLLAMA_URL"
 
-# 3. Pull the model (also fetches updates if a newer version exists).
-echo "Updating $MODEL ..."
-if ! ollama pull "$MODEL"; then
-  echo "Error: could not pull $MODEL. Check the name (https://ollama.com/library/gemma4/tags)." >&2
-  exit 1
+# 3. Which models to update?
+if [ "$1" = "--all" ]; then
+  MODELS="$(ollama list | awk 'NR > 1 && $1 ~ /^gemma/ {print $1}')"
+  [ -n "$MODELS" ] || fail "no gemma models installed yet. Run: $0 $DEFAULT_MODEL"
+else
+  MODELS="${1:-${MODEL:-$DEFAULT_MODEL}}"
 fi
 
-# 4. Smoke test: make sure the model actually answers.
-echo "Testing $MODEL ..."
+# 4. Pull each model and report whether anything actually changed.
+for M in $MODELS; do
+  BEFORE="$(model_digest "$M")"
+  echo "Checking $M for updates ..."
+  ollama pull "$M" || fail "could not pull $M. Check the name (https://ollama.com/library/gemma4/tags) and free disk space."
+  AFTER="$(model_digest "$M")"
+  if [ -z "$BEFORE" ]; then
+    echo "$M: downloaded (new install)."
+  elif [ "$BEFORE" = "$AFTER" ]; then
+    echo "$M: already up to date."
+  else
+    echo "$M: updated ($BEFORE -> $AFTER)."
+  fi
+done
+
+# 5. Smoke test the first model: loads it into memory and asks for a reply.
+SMOKE="$(printf '%s\n' $MODELS | head -n 1)"
+echo "Testing $SMOKE (first run loads the model — this can take a minute) ..."
 REPLY="$(curl -sS --max-time 300 "$OLLAMA_URL/api/generate" \
-  -d "{\"model\":\"$MODEL\",\"prompt\":\"Reply with the single word: ready\",\"stream\":false,\"think\":false,\"options\":{\"num_predict\":10}}" \
+  -d "{\"model\":\"$SMOKE\",\"prompt\":\"Reply with the single word: ready\",\"stream\":false,\"think\":false,\"options\":{\"num_predict\":10}}" \
   | python3 -c 'import sys,json; d=json.load(sys.stdin); sys.exit("Ollama error: "+d["error"]) if "error" in d else print(d.get("response","").strip())')" || exit 1
 
 echo "Model replied: $REPLY"
-echo "All good — $MODEL is up to date and running."
+echo "All good — $SMOKE is running."
