@@ -3,6 +3,9 @@ my-game.html
 game.html
 *.local.html
 
+# Extracted-script scratch files from testing
+*.html.js
+
 # OS / editor cruft
 .DS_Store
 Thumbs.db
