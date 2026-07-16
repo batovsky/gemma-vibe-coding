@@ -16,7 +16,8 @@
 An Ollama server, with a Gemma model baked into the container image,
 running on Cloud Run behind a **private** (IAM-authenticated) URL. You
 call it from your shell with the same `/api/generate` API you used
-locally — so the workshop's `gen-game.sh` works against it too.
+locally — the only difference is the URL and an identity token on each
+request (the `env.sh` helper handles that for you).
 
 ## Prerequisites
 
@@ -25,7 +26,8 @@ locally — so the workshop's `gen-game.sh` works against it too.
   [`terraform`](https://developer.hashicorp.com/terraform/install).
 - No local Docker needed — the image is built by Cloud Build.
 - These files (from this `cloud-run/` folder): `main.tf`, `variables.tf`,
-  `outputs.tf`, `Dockerfile`, `entrypoint.sh`, `env.sh`.
+  `outputs.tf`, `Dockerfile`, `entrypoint.sh`, `env.sh`, and
+  `terraform.tfvars.example`.
 
 ## 1. Sign in
 
