@@ -138,7 +138,8 @@ add "Output ONLY the HTML code, nothing else." to your prompt.
 
 ### Problem: The game looks cut off / ends mid-code
 Very large games can hit the script's output limit (`num_predict`, default 6000 tokens) and get truncated.
-Fixes: raise the limit further in `gen-game.sh`, switch to the larger `gemma4:e4b-it-q4_K_M`,
+Fixes: raise the limit further in `gen-game.sh`, switch to a larger model
+(e.g. `MODEL=gemma4:12b ./gen-game.sh ...` — see "Want better quality?" below),
 or ask for something smaller. A truncated file usually has no closing `</html>`.
 
 ### Emergency plan B (if Ollama won't run at all)
@@ -161,8 +162,20 @@ tried.
 | 🔴 Pro | Breakout, platformer | "a breakout game with paddle, ball and brick rows" | `05-breakout.html`, `06-platformer.html` |
 | ✨ Bonus | Multimodal / agent | ask the organizers — Gemma can also analyze images | — |
 
-**Want better quality?** There's a larger model (`gemma4:e4b-it-q4_K_M`, ~9.6 GB).
-Slower, but often cleaner. Pull it in advance and replace `e2b` with `e4b` in the script.
+**Want better quality?** Larger models produce cleaner code, at the cost of speed
+and download size. Pull one in advance and select it with the `MODEL` variable —
+no need to edit the script:
+
+```bash
+ollama pull gemma4:12b
+MODEL=gemma4:12b ./gen-game.sh "a snake game playable with arrow keys" my-game.html
+```
+
+| Model | Size | Notes |
+|---|---|---|
+| `gemma4:e4b-it-q4_K_M` | ~9.6 GB | Bigger sibling of the workshop default |
+| `gemma4:12b` | ~7.6 GB | New mid-size Gemma 4, 256K context — best quality-per-GB |
+| `gemma4:26b` / `gemma4:31b` | ~18–20 GB | New large Gemma 4 — needs ≥ 32 GB RAM |
 
 ---
 
