@@ -49,8 +49,8 @@ Open a terminal and type:
 ollama run gemma4:e2b-it-q4_K_M "Say hello in 3 words"
 ```
 
-If you get an answer (e.g. "Hello there friend") → **you're all set.** ✅
-(On the first run the model may briefly "think" out loud — that's normal.)
+If you get any answer back → **you're all set.** ✅
+(The model often "thinks" out loud first — many lines of reasoning before the final answer. That's normal; just wait for the last line. It may also ignore the "3 words" instruction — doesn't matter here, we only care that it responds.)
 
 Type `/bye` + Enter to leave the chat.
 
@@ -67,8 +67,7 @@ cd ~/gemma-workshop
 chmod +x gen-game.sh
 ```
 
-> **Windows without Bash?** Use the interactive path in Step 5 instead.
-> **Note:** The script needs `python3` (pre-installed on Mac/Linux). If it's missing, the interactive path always works.
+> **Windows or no Bash/python3?** The helper script needs Bash + `python3` (both pre-installed on macOS/Linux). On Windows, install [Git Bash](https://git-scm.com/downloads) or WSL and it works the same. If you'd rather not, use the **Manual mode** below — no script needed.
 
 ### Step 3 — Generate your first game
 
@@ -76,8 +75,16 @@ chmod +x gen-game.sh
 ./gen-game.sh "a clicker game with a score counter and a reset button" my-game.html
 ```
 
-After a few seconds it prints `written: my-game.html`.
+After 30–90 seconds (it runs on your CPU) it prints `written: my-game.html`.
 **Gemma just wrote the entire code** — HTML, design, and game logic.
+
+> **Manual mode (no script).** Prefer not to use `gen-game.sh`? Run the model interactively and turn off its "thinking" output first:
+> ```bash
+> ollama run gemma4:e2b-it-q4_K_M
+> ```
+> At the `>>>` prompt type `/set nothink`, then paste:
+> `Output ONLY a complete self-contained HTML file (inline CSS+JS, no external deps): a clicker game with a score counter and a reset button.`
+> Copy everything from `<!DOCTYPE html>` to `</html>` into a file named `my-game.html`. The model usually wraps the code in ```` ```html ```` / ```` ``` ```` fences — **drop those fence lines**, keep only the HTML. Type `/bye` to exit.
 
 ### Step 4 — Open the game in your browser
 
@@ -128,6 +135,11 @@ Start with simple games (clicker, reaction test) and grow them step by step.
 ### Problem: The answer contains text instead of only code
 The script normally filters that out. If text still shows up,
 add "Output ONLY the HTML code, nothing else." to your prompt.
+
+### Problem: The game looks cut off / ends mid-code
+Bigger games can hit the script's output limit (`num_predict`, default 3000 tokens) and get truncated.
+Fixes: raise the limit in `gen-game.sh` (e.g. to `6000`), switch to the larger `gemma4:e4b-it-q4_K_M`,
+or ask for something smaller. A truncated file usually has no closing `</html>`.
 
 ### Emergency plan B (if Ollama won't run at all)
 Open the **Gemma 4 WebChat** in your browser: https://huggingface.co/spaces/tylermullen/Gemma4

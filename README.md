@@ -32,7 +32,7 @@ Full instructions — including how to iterate, troubleshoot, and fix AI-generat
 
 - Laptop with ≥ 8 GB RAM and ~10 GB free disk. No GPU required (runs on CPU).
 - A modern browser and a text editor.
-- `python3` for the helper script (pre-installed on macOS/Linux); the interactive path in the guide works without it.
+- `python3` + Bash for the helper script (pre-installed on macOS/Linux; on Windows use Git Bash or WSL). No script? The guide's **Manual mode** works with plain `ollama run`.
 
 ## Models
 
