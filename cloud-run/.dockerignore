@@ -1,0 +1,11 @@
+# Only the Dockerfile + entrypoint are needed in the build context.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tf
+env.sh
+README.md
+.gitignore
+.git/

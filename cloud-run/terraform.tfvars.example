@@ -1,0 +1,14 @@
+# Copy this to terraform.tfvars and fill in your own values.
+#   cp terraform.tfvars.example terraform.tfvars
+
+# Your GCP project ID (billing must be enabled).
+project = "my-gcp-project"
+
+# Who may call the private service. Use your own account:
+#   user:you@example.com   (or group:..., serviceAccount:...)
+invoker_member = "user:you@example.com"
+
+# Optional overrides:
+# region        = "europe-west1"
+# model         = "gemma4:12b-it-q4_K_M"
+# min_instances = 0
